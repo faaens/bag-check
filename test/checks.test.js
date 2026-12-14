@@ -55,10 +55,9 @@ test("buys with no sells hint at a honeypot", () => {
 });
 
 test("wash trading is caught and the trust score is not shown as a pass", () => {
-  const trades = tradeForensics([
-    { wallet: "a", kind: "buy", usd: 500 }, { wallet: "a", kind: "sell", usd: 500 },
-    { wallet: "b", kind: "buy", usd: 300 }, { wallet: "b", kind: "sell", usd: 300 },
-  ]);
+  const rows = [];
+  for (let i = 0; i < 60; i++) rows.push({ wallet: "w" + (Math.floor(i / 2) % 4), kind: i % 2 ? "sell" : "buy", usd: 100 });
+  const trades = tradeForensics(rows);
   assert.strictEqual(Math.round(trades.roundtripShare), 100);
   const r = judge({ priceUsd: 1, valueUsd: 10, listed: false, gtScore: 84, mint: {}, pool: deepPool, trades }, NOW);
   assert.strictEqual(r.level, "bad");
@@ -84,4 +83,35 @@ test("a listed token missing from the onchain feed is not called unsellable", ()
   assert.strictEqual(r.level, "ok", texts(r));
   assert.strictEqual(judge({ priceUsd: null, listed: true, mint: {}, pool: null }, NOW).level, "warn");
   assert.strictEqual(judge({ priceUsd: null, listed: false, mint: {}, pool: null }, NOW).level, "bad");
+});
+
+test("a frozen balance is high risk even for a listed token", () => {
+  const r = judge({ symbol: "USDC", priceUsd: 1, valueUsd: 10, listed: true, frozenAmount: 10, mint: {}, pool: deepPool }, NOW);
+  assert.strictEqual(r.level, "bad");
+  assert.match(texts(r), /frozen/);
+});
+
+test("missing checks and quick checks never look OK", () => {
+  assert.strictEqual(judge({ priceUsd: 1, valueUsd: 10, listed: true, mint: {}, pool: deepPool, missing: ["Part of the check failed (500)."] }, NOW).level, "warn");
+  assert.strictEqual(judge({ priceUsd: 1, valueUsd: 10, listed: true, mint: {}, pool: deepPool, quickOnly: true }, NOW).level, "warn");
+});
+
+test("unknown liquidity is a warning, not a crash claim", () => {
+  const r = judge({ priceUsd: 1, valueUsd: 10, listed: false, mint: {}, pool: { ...deepPool, liquidityUsd: null, sells24h: null } }, NOW);
+  assert.strictEqual(r.level, "warn", texts(r));
+  assert.doesNotMatch(texts(r), /crash|no sells/);
+});
+
+test("paused transfers are high risk", () => {
+  assert.strictEqual(judge({ priceUsd: 1, valueUsd: 10, listed: true, mint: { extensions: ["pausableConfig"], paused: true }, pool: deepPool }, NOW).level, "bad");
+});
+
+test("matched volume: a big buy and a tiny sell is not wash trading", () => {
+  const f = tradeForensics([{ wallet: "a", kind: "buy", usd: 10000 }, { wallet: "a", kind: "sell", usd: 1 }]);
+  assert.ok(f.roundtripShare < 1);
+});
+
+test("too few trades never trigger the wash check", () => {
+  const trades = { trades: 10, wallets: 2, top3BuyShare: 100, roundtripShare: 100 };
+  assert.doesNotMatch(texts(judge({ priceUsd: 1, valueUsd: 10, listed: false, mint: {}, pool: deepPool, trades }, NOW)), /bought and sold/);
 });

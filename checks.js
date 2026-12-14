@@ -46,7 +46,8 @@
     const buys = [...byWallet.values()].map((s) => s.buy).sort((a, b) => b - a);
     const top3 = buys.slice(0, 3).reduce((a, b) => a + b, 0);
     let roundtrip = 0;
-    for (const s of byWallet.values()) if (s.buy > 0 && s.sell > 0) roundtrip += s.buy + s.sell;
+    // matched volume: a wallet that bought $500 and sold $500 counts $1,000; one that bought $10,000 and sold $1 counts $2
+    for (const s of byWallet.values()) roundtrip += 2 * Math.min(s.buy, s.sell);
     return {
       trades: (trades || []).length,
       wallets: byWallet.size,
@@ -67,6 +68,7 @@
       return { level: "ok", label: "Looks OK", reasons };
     }
 
+    if (t.frozenAmount) add("bad", "Your " + t.frozenAmount.toLocaleString("en-US", { maximumFractionDigits: 4 }) + " " + (t.symbol || "tokens") + " in this wallet are frozen. You cannot move or sell them.");
     const m = t.mint || {};
     if (m.error) add("warn", "Couldn't read this token's rules from Solana, so the checks below are incomplete.");
     if (m.mintAuthority) {
@@ -78,6 +80,8 @@
       else add("bad", "The creator can freeze your tokens so you can't sell them.");
     }
     for (const ext of m.extensions || []) if (RISKY_EXTENSIONS[ext]) add(t.listed ? "warn" : "bad", "Hidden rule: " + RISKY_EXTENSIONS[ext] + ".");
+    if (m.paused) add("bad", "Transfers of this token are paused right now. You cannot sell it.");
+    if ((m.extensions || []).includes("nonTransferable")) reasons.forEach((r) => { if (/cannot be sent/.test(r.text)) r.level = "bad"; });
     if (t.honeypot === "yes") add("bad", "CoinGecko flags this token as a honeypot: buyers can't sell.");
 
     const p = t.pool;
@@ -89,25 +93,29 @@
     } else if (!p || !t.priceUsd) {
       add("bad", "No active market found on CoinGecko. You probably can't sell this token.");
     } else {
-      const liq = p.liquidityUsd || 0;
-      if (liq < LIQ_DANGER) add("bad", "Almost no money in its market (" + usd(liq) + "). Selling would crash the price.");
+      const liq = p.liquidityUsd;
+      if (liq == null) add("warn", "CoinGecko does not report how much money is in its market, so we can't tell how easy it is to sell.");
+      else if (liq < LIQ_DANGER) add("bad", "Almost no money in its market (" + usd(liq) + "). Selling would crash the price.");
       else if (t.valueUsd && t.valueUsd > POSITION_SHARE * liq) add("warn", "Your " + usd(t.valueUsd) + " is large next to its market (" + usd(liq) + "). Selling it all would push the price down.");
       else if (liq < LIQ_THIN) add("warn", "Small market: only " + usd(liq) + " to trade against.");
       if (p.change24h != null && p.change24h <= DROP_24H) add("warn", "Price fell " + (p.change24h <= -99 ? "more than 99" : Math.abs(p.change24h).toFixed(0)) + "% in the last 24 hours.");
-      if (p.buys24h >= 20 && !p.sells24h) add("bad", "Lots of buys and no sells today. Selling may be blocked.");
+      if (p.buys24h >= 20 && p.sells24h === 0) add("bad", "Lots of buys and no sells today. Selling may be blocked.");
       if (p.createdAt) {
         const hours = (now - Date.parse(p.createdAt)) / 3.6e6;
-        if (hours < YOUNG_HOURS && !t.listed) add("warn", "It started trading " + (hours < 1 ? "less than an hour" : Math.floor(hours) + " hours") + " ago. Most new tokens collapse within a day.");
+        if (hours < YOUNG_HOURS && !t.listed) add("warn", "It started trading " + (hours < 1 ? "less than an hour" : hours < 2 ? "1 hour" : Math.floor(hours) + " hours") + " ago. Most new tokens collapse within a day.");
       }
     }
 
     const tr = t.trades;
-    if (tr && !t.listed) {
-      if (tr.roundtripShare >= WASH_SHARE) add("bad", Math.round(tr.roundtripShare) + "% of recent trading came from wallets buying and selling to themselves. The activity looks fake.");
+    if (tr && !t.listed && tr.trades >= 20) {
+      // Wallets on both sides of the book are the classic pattern of wash trading; we can't prove intent, so we say what we saw.
+      if (tr.roundtripShare >= WASH_SHARE) add(tr.trades >= 50 ? "bad" : "warn", Math.round(tr.roundtripShare) + "% of recent volume came from wallets that both bought and sold it. That is how fake volume is usually made.");
       if (tr.top3BuyShare >= TOP3_BUY_SHARE) add("warn", "Three wallets did " + Math.round(tr.top3BuyShare) + "% of the recent buying.");
     }
     if (t.top10Pct != null && t.top10Pct > TOP10_HOLDERS && !t.listed) add("warn", "Ten wallets own " + Math.round(t.top10Pct) + "% of all tokens. If they sell, the price falls.");
 
+    for (const gap of t.missing || []) add("warn", gap);
+    if (t.quickOnly) add("warn", "Quick check only: holders, trust score and trades were not checked for this small position.");
     if (t.listed) add("ok", "Listed on CoinGecko.");
     if (t.gtScore != null && t.gtScore >= 50) {
       if (reasons.some((r) => r.level === "bad")) add("info", "CoinGecko's GeckoTerminal trust score is " + Math.round(t.gtScore) + " out of 100, but that score does not catch the problems above.");

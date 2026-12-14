@@ -231,7 +231,10 @@
     running = true;
     document.querySelectorAll("button").forEach((b) => (b.disabled = true));
     $("summary").hidden = true; $("list").innerHTML = "";
-    const onWait = () => status("CoinGecko asked us to slow down. Waiting a few seconds…");
+    // Keep the progress on screen while we wait out the free API's rate limit.
+    let last = { text: "Reading prices…", done: 0, total: 0 };
+    const step = (text, done, total) => { last = { text, done, total }; progress(text, done, total); };
+    const onWait = () => progress(last.text + " Pacing requests to CoinGecko's free API…", last.done, last.total);
     try {
       let tokens, note = "", nfts = 0, unreadable = 0;
       if (source === "example") { tokens = EXAMPLE.map((t) => ({ ...t })); note = "example bag: real tokens, sample amounts"; }
@@ -243,7 +246,7 @@
       if (!tokens.length) { status(nfts ? "This wallet holds only NFTs, which Bag Check does not cover." : "This wallet holds no tokens."); return; }
       progress("Reading each token's rules from Solana…");
       const rules = await mintRules(tokens.filter((t) => !t.native).map((t) => t.mint));
-      progress("Pricing " + tokens.length + " tokens with CoinGecko…");
+      step("Pricing " + tokens.length + " tokens with CoinGecko…");
       const px = await prices([...new Set(tokens.map((t) => t.mint))], onWait);
       await fillMissingPrices(tokens.filter((t) => !t.native && !(px[t.mint] && px[t.mint].priceUsd)).map((t) => t.mint), px);
       const items = tokens.map((t) => {
@@ -258,7 +261,7 @@
       items.sort((a, b) => (b.valueUsd || 0) - (a.valueUsd || 0));
       const deep = items.filter((it) => !it.native && it.priceUsd).slice(0, MAX_DEEP);
       for (let i = 0; i < deep.length; i++) {
-        progress("Checking " + (deep[i].symbol || "token") + " (" + (i + 1) + " of " + deep.length + "): holders, trust score and the last 300 trades…", i, deep.length);
+        step("Checking " + (deep[i].symbol || "token") + " (" + (i + 1) + " of " + deep.length + "): holders, trust score and the last 300 trades…", i, deep.length);
         try { await deepCheck(deep[i], onWait); } catch (e) { deep[i].deepError = e.message; }
       }
       const deepSet = new Set(deep);

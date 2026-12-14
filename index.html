@@ -5,19 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bag Check: is your Solana wallet safe?</title>
 <meta name="description" content="Paste a Solana wallet and get a plain-English safety check of every token in it. Data by CoinGecko API.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;900&amp;family=IBM+Plex+Mono:wght@400;600&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
   <header>
-    <h1>Bag Check</h1>
+    <h1><svg aria-hidden="true" viewBox="0 0 48 48" width="48" height="48">
+      <path d="M15 16V11a9 9 0 0 1 18 0v5" fill="none" stroke="currentColor" stroke-width="4"/>
+      <path fill="currentColor" fill-rule="evenodd" d="M5 13h38l3 32H2zM12 29l9 9 16-17-4-4-12 13-5-5z"/>
+    </svg>Bag Check</h1>
     <p class="lede">Is your Solana wallet safe? Paste an address or connect a wallet. Bag Check reads every token you hold and tells you, in plain words, which ones could hurt you.</p>
   </header>
 
   <section class="ask" id="ask">
     <form id="form" autocomplete="off">
       <input id="address" name="address" placeholder="Solana wallet address" spellcheck="false" aria-label="Solana wallet address">
-      <button type="submit" id="check">Check</button>
+      <button type="submit" id="check">Check <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M1 9h15M9 2l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     </form>
     <div class="alt">
       <button type="button" id="connect" class="ghost">Connect Phantom</button>
@@ -26,8 +31,8 @@
     <p class="note">Read-only. Bag Check never asks you to sign or send anything.</p>
   </section>
 
-  <section id="status" class="status" hidden></section>
-  <section id="summary" class="summary" hidden></section>
+  <section id="status" class="status" role="status" hidden></section>
+  <section id="summary" class="summary" aria-live="polite" hidden></section>
   <section id="list" class="list"></section>
 
   <details class="how">

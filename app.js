@@ -169,22 +169,22 @@
       : sum.counts.warn ? "No high-risk tokens, but " + sum.counts.warn + " need care." : "Every token passed the check.";
     $("summary").hidden = false;
     $("summary").innerHTML =
-      '<div class="tile"><b>' + usd(sum.total) + "</b><span>bag value" + (note ? " · " + esc(note) : "") + "</span></div>" +
-      '<div class="tile bad"><b>' + usd(sum.risky) + "</b><span>in " + sum.counts.bad + " high-risk token" + (sum.counts.bad === 1 ? "" : "s") + "</span></div>" +
-      '<div class="tile warn"><b>' + usd(sum.careful) + "</b><span>in " + sum.counts.warn + " be-careful token" + (sum.counts.warn === 1 ? "" : "s") + "</span></div>" +
-      '<p class="headline">' + esc(headline) + "</p>";
+      '<div class="finding ' + (sum.counts.bad ? "bad" : sum.counts.warn ? "warn" : "ok") + '">' +
+        '<div class="exposure"><b>' + usd(sum.risky) + "</b><span>in " + sum.counts.bad + " high-risk token" + (sum.counts.bad === 1 ? "" : "s") + "</span></div>" +
+        '<p class="headline">' + esc(headline) + "</p></div>" +
+      '<div class="line warn"><span>in ' + sum.counts.warn + " be-careful token" + (sum.counts.warn === 1 ? "" : "s") + "</span><b>" + usd(sum.careful) + "</b></div>" +
+      '<div class="line total"><span>Bag value' + (note ? "<small>" + esc(note) + "</small>" : "") + "</span><b>" + usd(sum.total) + "</b></div>";
     const order = { bad: 0, warn: 1, ok: 2 };
     items.sort((a, b) => order[a.result.level] - order[b.result.level] || (b.valueUsd || 0) - (a.valueUsd || 0));
     $("list").innerHTML = items.map((it) => {
       const r = it.result;
-      const img = it.image ? '<img src="' + esc(it.image) + '" alt="" loading="lazy">' : "<img alt=\"\">";
       const amount = it.amount >= 1e6 ? (it.amount / 1e6).toFixed(2) + "M" : it.amount.toLocaleString("en-US", { maximumFractionDigits: 4 });
       const src = it.native ? "" : '<div class="src">Sources: <a href="https://www.geckoterminal.com/solana/tokens/' + esc(it.mint) + '" target="_blank" rel="noopener">CoinGecko token page</a> · mint account read from Solana</div>';
-      return '<article class="card ' + r.level + '"><div class="top">' + img +
-        '<div class="name"><b>' + esc(it.symbol || "Unknown token") + "</b><small>" + esc(it.name || it.mint) + "</small></div>" +
+      return '<article class="entry ' + r.level + '"><div class="top">' +
+        '<div class="name"><h2>' + esc(it.symbol || "Unknown token") + "</h2><small>" + esc(it.name || it.mint) + "</small></div>" +
         '<div class="value"><b>' + usd(it.valueUsd) + "</b><small>" + esc(amount) + "</small></div>" +
         '<span class="verdict ' + r.level + '">' + r.label + "</span></div>" +
-        '<ul class="reasons">' + r.reasons.map((x) => '<li class="' + x.level + '">' + esc(x.text) + "</li>").join("") + "</ul>" + src + "</article>";
+        '<div class="details"><ul class="reasons">' + r.reasons.map((x) => '<li class="' + x.level + '">' + esc(x.text) + "</li>").join("") + "</ul>" + src + "</div></article>";
     }).join("");
   }
 

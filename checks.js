@@ -81,7 +81,12 @@
     if (t.honeypot === "yes") add("bad", "CoinGecko flags this token as a honeypot: buyers can't sell.");
 
     const p = t.pool;
-    if (!p || !t.priceUsd) {
+    if (!p && t.listed) {
+      // Big listed tokens trade on many venues; a gap in the onchain pool feed is not a selling risk.
+      add(t.priceUsd ? "info" : "warn", t.priceUsd
+        ? "CoinGecko's onchain feed shows no main pool right now, so the price comes from CoinGecko's market data."
+        : "CoinGecko has no price for it right now, so its value is missing from the total.");
+    } else if (!p || !t.priceUsd) {
       add("bad", "No active market found on CoinGecko. You probably can't sell this token.");
     } else {
       const liq = p.liquidityUsd || 0;

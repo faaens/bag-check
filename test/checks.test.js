@@ -78,3 +78,10 @@ test("summary adds value by verdict", () => {
 test("usd formatting", () => {
   assert.deepStrictEqual([usd(0.5), usd(12.345), usd(4500), usd(2.5e6), usd(null)], ["<$1", "$12.35", "$4,500", "$2.50M", "—"]);
 });
+
+test("a listed token missing from the onchain feed is not called unsellable", () => {
+  const r = judge({ priceUsd: 1, valueUsd: 150, listed: true, mint: {}, pool: null }, NOW);
+  assert.strictEqual(r.level, "ok", texts(r));
+  assert.strictEqual(judge({ priceUsd: null, listed: true, mint: {}, pool: null }, NOW).level, "warn");
+  assert.strictEqual(judge({ priceUsd: null, listed: false, mint: {}, pool: null }, NOW).level, "bad");
+});

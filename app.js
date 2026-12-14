@@ -142,6 +142,23 @@
     return out;
   }
 
+  // When the onchain feed has no price for a token, ask CoinGecko's aggregated market data (keyless public API).
+  async function fillMissingPrices(mints, px) {
+    for (let i = 0; i < mints.length; i += 30) {
+      const batch = mints.slice(i, i + 30);
+      let d;
+      try {
+        const r = await fetch("https://api.coingecko.com/api/v3/simple/token_price/solana?vs_currencies=usd&contract_addresses=" + batch.join(","));
+        if (!r.ok) continue;
+        d = await r.json();
+      } catch (_) { continue; }
+      for (const m of batch) {
+        const v = d && (d[m] || d[m.toLowerCase()]);
+        if (v && v.usd) { px[m] = px[m] || {}; px[m].priceUsd = v.usd; px[m].listed = true; }
+      }
+    }
+  }
+
   async function deepCheck(item, onWait) {
     const info = await gt("/tokens/" + item.mint + "/info", onWait);
     const a = (info && info.data && info.data.attributes) || {};
@@ -207,6 +224,7 @@
       const rules = await mintRules(tokens.filter((t) => !t.native).map((t) => t.mint));
       progress("Pricing " + tokens.length + " tokens with CoinGecko…");
       const px = await prices([...new Set(tokens.map((t) => t.mint))], onWait);
+      await fillMissingPrices(tokens.filter((t) => !t.native && !(px[t.mint] && px[t.mint].priceUsd)).map((t) => t.mint), px);
       const items = tokens.map((t) => {
         const p = px[t.mint] || {};
         const it = { ...t, ...p, mint: t.mint, amount: t.amount, native: t.native };

@@ -88,7 +88,7 @@
     if (!p && t.listed) {
       // Big listed tokens trade on many venues; a gap in the onchain pool feed is not a selling risk.
       add(t.priceUsd ? "info" : "warn", t.priceUsd
-        ? "CoinGecko's onchain feed shows no main pool right now, so the price comes from CoinGecko's market data."
+        ? "Price from CoinGecko's market data, which covers every exchange it trades on."
         : "CoinGecko has no price for it right now, so its value is missing from the total.");
     } else if (!p || !t.priceUsd) {
       add("bad", "No active market found on CoinGecko. You probably can't sell this token.");

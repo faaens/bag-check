@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bag Check: is your Solana wallet safe?</title>
+<meta name="description" content="Paste a Solana wallet and get a plain-English safety check of every token in it. Data by CoinGecko API.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Bag Check</h1>
+    <p class="lede">Is your Solana wallet safe? Paste an address or connect a wallet. Bag Check reads every token you hold and tells you, in plain words, which ones could hurt you.</p>
+  </header>
+
+  <section class="ask" id="ask">
+    <form id="form" autocomplete="off">
+      <input id="address" name="address" placeholder="Solana wallet address" spellcheck="false" aria-label="Solana wallet address">
+      <button type="submit" id="check">Check</button>
+    </form>
+    <div class="alt">
+      <button type="button" id="connect" class="ghost">Connect Phantom</button>
+      <button type="button" id="example" class="ghost">Try an example bag</button>
+    </div>
+    <p class="note">Read-only. Bag Check never asks you to sign or send anything.</p>
+  </section>
+
+  <section id="status" class="status" hidden></section>
+  <section id="summary" class="summary" hidden></section>
+  <section id="list" class="list"></section>
+
+  <details class="how">
+    <summary>How the check works</summary>
+    <p>For each token Bag Check asks four questions and only says <b>Looks OK</b> when none of them fails:</p>
+    <ol>
+      <li><b>Can someone take it away?</b> It reads the token's mint account on Solana: can the creator still print more, freeze holders, or tax and move tokens with a Token-2022 rule?</li>
+      <li><b>Can you sell it?</b> It checks how much money sits in the token's main market on CoinGecko, and how big your position is next to it.</li>
+      <li><b>Is the trading real?</b> It reads the last 300 trades from CoinGecko and looks for the same wallets buying and selling to each other.</li>
+      <li><b>Who owns it?</b> It checks how much of the supply the top 10 holders own and whether CoinGecko lists the token.</li>
+    </ol>
+    <p>It is a quick safety check, not investment advice. A token that looks OK can still lose value.</p>
+  </details>
+
+  <details class="how">
+    <summary>Settings</summary>
+    <label>Solana RPC URL <input id="rpc" spellcheck="false"></label>
+    <p class="note">The free public RPCs refuse very large wallets. Paste your own RPC URL if a check fails. It stays in this browser.</p>
+  </details>
+
+  <footer>
+    Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> (onchain prices, pools, token info and trades) and Solana mainnet RPC.
+    Not financial advice. <a href="https://github.com/fogvale/bag-check" target="_blank" rel="noopener">Source</a>
+  </footer>
+</main>
+<script src="checks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
